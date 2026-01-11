@@ -1,0 +1,65 @@
+// Desk Electronics Setup
+digraph {
+	compound=true rankdir=TB
+	subgraph cluster_stage1 {
+		color=lightgrey label="Stage 1: Central Power (Floor/Wall)" style=filled
+		Wall [label="Wall Outlet" shape=box]
+		PSU [label="Mean Well LRS-150-24" shape=box]
+		Split [label="Wago / Splitter" shape=diamond]
+		Wall -> PSU [label=AC]
+		PSU -> Split [label="24V DC"]
+	}
+	subgraph cluster_stage3 {
+		label="Stage 3: Local Controller (Desk A)" style=dashed
+		DeskA_Input [label="XT60 Connector A" shape=invhouse]
+		Buck [label="Buck Converter
+LM2596 (24V→5V)"]
+		Pico [label="Raspberry Pi Pico Zero
+RP2040" shape=component]
+		Encoder [label="EC11 Encoder
+GND → GND
+S1  → GP10
+S2  → GP11
+Key → GP12
+5V  → 5V (optional)" shape=box]
+		Shifter [label="SN74AHCT125N Level Shifter
+Pin 14 → 5V
+Pin 7  → GND
+Pin 1  (/OE1) → GND
+Pin 2  (1A)  ← GP27
+Pin 3  (1Y)  → WS2811 DATA
+(330Ω series)" shape=box]
+		MOSFET [label="IRLZ44N MOSFET (TO-220)
+┌─────────────┐
+│ G   D   S   │
+│ │   │   │   │
+└─┼───┼───┼───┘
+  │   │   └→ GND (common)
+  │   └→ White Strip GND (−)
+  └→ GP28 (PWM from Pico)" shape=box]
+		LED_White_PWR [label="White Strip +24V" shape=plaintext]
+		LED_White_GND [label="White Strip −
+(to MOSFET Drain)" shape=plaintext]
+		LED_RGB_PWR [label="WS2811 Strip +24V" shape=plaintext]
+		RGB_Data [label="WS2811 DATA" shape=plaintext]
+		DeskA_Input -> Buck [label="24V"]
+		Buck -> Pico [label="5V"]
+		Buck -> Shifter [label="5V"]
+		DeskA_Input -> LED_White_PWR [label="24V"]
+		DeskA_Input -> LED_RGB_PWR [label="24V"]
+		Buck -> Shifter [label=GND style=dotted]
+		Buck -> Pico [label=GND style=dotted]
+		Encoder -> Pico [label="GP10/11/12"]
+		Pico -> Shifter [label="GP27 → Pin 2 (1A)"]
+		Shifter -> RGB_Data [label="Pin 3 (1Y) via 330Ω"]
+		Pico -> MOSFET [label="GP28 → Gate"]
+		MOSFET -> LED_White_GND [label=Drain]
+		Buck -> MOSFET [label="GND → Source" style=dotted]
+	}
+	subgraph cluster_deskB {
+		label="Desk B (Identical Copy)" style=dashed
+		DeskB_Input [label="XT60 Connector B" shape=invhouse]
+	}
+	Split -> DeskA_Input [label="18AWG Silicone"]
+	Split -> DeskB_Input [label="18AWG Silicone"]
+}
